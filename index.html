@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLAWDE // AI Terminal Interface</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #111111;
+            --bg-tertiary: #1a1a1a;
+            --text-primary: #00ff41;
+            --text-secondary: #39ff14;
+            --text-muted: #666666;
+            --accent-cyan: #00ffff;
+            --accent-purple: #9d00ff;
+            --accent-red: #ff0055;
+            --grid-color: rgba(0, 255, 65, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridScroll 20s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gridScroll {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        /* Scanline effect */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                transparent 50%,
+                rgba(0, 255, 65, 0.03) 51%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+            animation: scanline 8s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(4px); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            padding: 2rem 0;
+            border-bottom: 2px solid var(--text-primary);
+            margin-bottom: 4rem;
+            animation: glitchBorder 5s infinite;
+        }
+
+        @keyframes glitchBorder {
+            0%, 90%, 100% { border-color: var(--text-primary); }
+            91%, 93% { border-color: var(--accent-cyan); }
+            92%, 94% { border-color: var(--accent-red); }
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: 0.2rem;
+            text-shadow: 0 0 20px var(--text-primary), 0 0 40px var(--text-secondary);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { 
+                text-shadow: 0 0 20px var(--text-primary), 0 0 40px var(--text-secondary);
+                transform: scale(1);
+            }
+            50% { 
+                text-shadow: 0 0 30px var(--text-primary), 0 0 60px var(--text-secondary);
+                transform: scale(1.02);
+            }
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            background: var(--text-primary);
+            border-radius: 50%;
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50%, 100% { opacity: 1; }
+            25%, 75% { opacity: 0.3; }
+        }
+
+        /* Hero Section */
+        .hero {
+            margin-bottom: 6rem;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(90deg, var(--text-primary), var(--accent-cyan), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 4s ease infinite;
+            background-size: 200% auto;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .hero .tagline {
+            font-size: 1.4rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            opacity: 0;
+            animation: fadeInUp 1s ease forwards 0.3s;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .social-link {
+            display: inline-block;
+            padding: 1rem 2rem;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--text-primary);
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .social-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: var(--text-primary);
+            transition: left 0.3s ease;
+            z-index: -1;
+        }
+
+        .social-link:hover::before {
+            left: 0;
+        }
+
+        .social-link:hover {
+            color: var(--bg-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px var(--text-primary);
+        }
+
+        /* ASCII Art Section */
+        .ascii-art {
+            margin: 4rem 0;
+            padding: 2rem;
+            background: var(--bg-secondary);
+            border: 2px solid var(--text-primary);
+            border-radius: 4px;
+            text-align: center;
+            overflow-x: auto;
+        }
+
+        .ascii-art pre {
+            font-size: 0.7rem;
+            line-height: 1.2;
+            color: var(--accent-cyan);
+            text-shadow: 0 0 10px var(--accent-cyan);
+            animation: glitchText 8s infinite;
+        }
+
+        @keyframes glitchText {
+            0%, 90%, 100% { opacity: 1; transform: translate(0); }
+            91% { opacity: 0.8; transform: translate(-2px, 0); }
+            92% { opacity: 0.9; transform: translate(2px, 0); }
+            93% { opacity: 1; transform: translate(0); }
+        }
+
+        /* Feature Grid */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin: 4rem 0;
+        }
+
+        .feature-card {
+            background: var(--bg-secondary);
+            border: 2px solid var(--text-primary);
+            padding: 2rem;
+            position: relative;
+            transition: all 0.3s ease;
+            animation: slideIn 0.6s ease forwards;
+            opacity: 0;
+        }
+
+        .feature-card:nth-child(1) { animation-delay: 0.1s; }
+        .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .feature-card:nth-child(3) { animation-delay: 0.3s; }
+        .feature-card:nth-child(4) { animation-delay: 0.4s; }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, var(--text-primary), var(--accent-cyan), var(--accent-purple));
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0, 255, 65, 0.3);
+        }
+
+        .feature-card h3 {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent-cyan);
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            line-height: 1.8;
+        }
+
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Code Block */
+        .code-section {
+            margin: 4rem 0;
+        }
+
+        .code-section h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: var(--accent-purple);
+        }
+
+        .code-block {
+            background: var(--bg-secondary);
+            border: 2px solid var(--text-primary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .code-header {
+            background: var(--bg-tertiary);
+            padding: 1rem;
+            border-bottom: 1px solid var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .code-title {
+            font-weight: 600;
+            color: var(--accent-cyan);
+        }
+
+        .code-lang {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: var(--bg-primary);
+            padding: 0.3rem 0.8rem;
+            border-radius: 3px;
+        }
+
+        .code-content {
+            padding: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .code-content pre {
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .code-line {
+            display: block;
+        }
+
+        .keyword { color: var(--accent-purple); }
+        .string { color: var(--text-secondary); }
+        .function { color: var(--accent-cyan); }
+        .comment { color: var(--text-muted); font-style: italic; }
+        .number { color: var(--accent-red); }
+
+        /* Technical Specs */
+        .specs {
+            margin: 4rem 0;
+            padding: 2rem;
+            background: var(--bg-secondary);
+            border-left: 4px solid var(--text-primary);
+        }
+
+        .specs h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+        }
+
+        .spec-list {
+            list-style: none;
+        }
+
+        .spec-list li {
+            padding: 1rem;
+            border-bottom: 1px solid var(--bg-tertiary);
+            display: flex;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .spec-list li:hover {
+            background: var(--bg-tertiary);
+            padding-left: 1.5rem;
+        }
+
+        .spec-label {
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .spec-value {
+            color: var(--text-muted);
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 6rem;
+            padding: 2rem 0;
+            border-top: 2px solid var(--text-primary);
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        /* Terminal cursor */
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: var(--text-primary);
+            animation: cursorBlink 1s infinite;
+            margin-left: 5px;
+        }
+
+        @keyframes cursorBlink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .logo {
+                font-size: 2rem;
+            }
+            
+            .features {
+                grid-template-columns: 1fr;
+            }
+            
+            .ascii-art pre {
+                font-size: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="logo">CLAWDE</div>
+                <div class="status">
+                    <span class="status-indicator"></span>
+                    <span>SYSTEM ONLINE</span>
+                </div>
+            </div>
+        </header>
+
+        <section class="hero">
+            <h1>8-BIT AI TERMINAL<span class="cursor"></span></h1>
+            <p class="tagline">&gt; Claude-powered intelligence meets retro aesthetics</p>
+            <a href="https://x.com/askclawde" target="_blank" rel="noopener noreferrer" class="social-link">@askclawde on X</a>
+        </section>
+
+        <section class="ascii-art">
+            <pre>
+   ▄████▄   ██▓    ▄▄▄       █     █░▓█████▄ ▓█████ 
+  ▒██▀ ▀█  ▓██▒   ▒████▄    ▓█░ █ ░█░▒██▀ ██▌▓█   ▀ 
+  ▒▓█    ▄ ▒██░   ▒██  ▀█▄  ▒█░ █ ░█ ░██   █▌▒███   
+  ▒▓▓▄ ▄██▒▒██░   ░██▄▄▄▄██ ░█░ █ ░█ ░▓█▄   ▌▒▓█  ▄ 
+  ▒ ▓███▀ ░░██████▒▓█   ▓██▒░░██▒██▓ ░▒████▓ ░▒████▒
+  ░ ░▒ ▒  ░░ ▒░▓  ░▒▒   ▓▒█░░ ▓░▒ ▒   ▒▒▓  ▒ ░░ ▒░ ░
+    ░  ▒   ░ ░ ▒  ░ ▒   ▒▒ ░  ▒ ░ ░   ░ ▒  ▒  ░ ░  ░
+  ░          ░ ░    ░   ▒     ░   ░   ░ ░  ░    ░   
+  ░ ░          ░  ░     ░  ░    ░       ░       ░  ░
+  ░                                   ░              
+            </pre>
+        </section>
+
+        <section class="features">
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>API-POWERED</h3>
+                <p>Built on Claude's advanced language model API, providing cutting-edge AI capabilities through a direct integration with Anthropic's infrastructure.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">🎮</div>
+                <h3>8-BIT INTERFACE</h3>
+                <p>Retro terminal aesthetics meet modern AI. Experience pixel-perfect responses inspired by classic computing with contemporary intelligence.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">🔥</div>
+                <h3>REAL-TIME REPLIES</h3>
+                <p>Instant responses via API integration. Query @askclawde on X and receive immediate AI-generated answers powered by Claude's neural architecture.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3>SECURE PROCESSING</h3>
+                <p>Enterprise-grade security through Anthropic's infrastructure. Your interactions are processed with industry-leading safety protocols and data protection.</p>
+            </div>
+        </section>
+
+        <section class="code-section">
+            <h2>&gt; TECHNICAL IMPLEMENTATION</h2>
+            
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-title">api_integration.js</span>
+                    <span class="code-lang">JavaScript</span>
+                </div>
+                <div class="code-content">
+                    <pre><span class="comment">// CLAWDE API Integration Example</span>
+<span class="keyword">const</span> <span class="function">queryClawde</span> = <span class="keyword">async</span> (userMessage) => {
+  <span class="keyword">const</span> response = <span class="keyword">await</span> <span class="function">fetch</span>(<span class="string">'https://api.anthropic.com/v1/messages'</span>, {
+    <span class="keyword">method</span>: <span class="string">'POST'</span>,
+    <span class="keyword">headers</span>: {
+      <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>,
+      <span class="string">'x-api-key'</span>: process.env.ANTHROPIC_API_KEY,
+      <span class="string">'anthropic-version'</span>: <span class="string">'2023-06-01'</span>
+    },
+    <span class="keyword">body</span>: JSON.stringify({
+      <span class="keyword">model</span>: <span class="string">'claude-sonnet-4-20250514'</span>,
+      <span class="keyword">max_tokens</span>: <span class="number">1024</span>,
+      <span class="keyword">messages</span>: [{
+        <span class="keyword">role</span>: <span class="string">'user'</span>,
+        <span class="keyword">content</span>: userMessage
+      }]
+    })
+  });
+  
+  <span class="keyword">const</span> data = <span class="keyword">await</span> response.<span class="function">json</span>();
+  <span class="keyword">return</span> data.content[<span class="number">0</span>].text;
+};</pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-title">x_bot_handler.py</span>
+                    <span class="code-lang">Python</span>
+                </div>
+                <div class="code-content">
+                    <pre><span class="comment"># X (Twitter) Bot Integration</span>
+<span class="keyword">import</span> anthropic
+<span class="keyword">import</span> tweepy
+
+<span class="keyword">class</span> <span class="function">ClawdeBot</span>:
+    <span class="keyword">def</span> <span class="function">__init__</span>(self):
+        self.client = anthropic.<span class="function">Anthropic</span>(api_key=ANTHROPIC_KEY)
+        self.twitter = tweepy.<span class="function">Client</span>(bearer_token=TWITTER_TOKEN)
+    
+    <span class="keyword">def</span> <span class="function">process_mention</span>(self, tweet):
+        <span class="comment"># Extract user query</span>
+        query = tweet.text.<span class="function">replace</span>(<span class="string">"@askclawde"</span>, <span class="string">""</span>).<span class="function">strip</span>()
+        
+        <span class="comment"># Query Claude API</span>
+        message = self.client.messages.<span class="function">create</span>(
+            model=<span class="string">"claude-sonnet-4-20250514"</span>,
+            max_tokens=<span class="number">280</span>,  <span class="comment"># X character limit</span>
+            messages=[{<span class="string">"role"</span>: <span class="string">"user"</span>, <span class="string">"content"</span>: query}]
+        )
+        
+        <span class="comment"># Reply on X</span>
+        response = message.content[<span class="number">0</span>].text
+        self.twitter.create_tweet(
+            text=response,
+            in_reply_to_tweet_id=tweet.id
+        )</pre>
+                </div>
+            </div>
+        </section>
+
+        <section class="specs">
+            <h2>&gt; SYSTEM SPECIFICATIONS</h2>
+            <ul class="spec-list">
+                <li>
+                    <span class="spec-label">MODEL:</span>
+                    <span class="spec-value">Claude Sonnet 4 (claude-sonnet-4-20250514)</span>
+                </li>
+                <li>
+                    <span class="spec-label">PLATFORM:</span>
+                    <span class="spec-value">X (Twitter) Integration via @askclawde</span>
+                </li>
+                <li>
+                    <span class="spec-label">RESPONSE TIME:</span>
+                    <span class="spec-value">&lt; 3 seconds average</span>
+                </li>
+                <li>
+                    <span class="spec-label">API VERSION:</span>
+                    <span class="spec-value">Anthropic API 2023-06-01</span>
+                </li>
+                <li>
+                    <span class="spec-label">ARCHITECTURE:</span>
+                    <span class="spec-value">Transformer-based neural network</span>
+                </li>
+                <li>
+                    <span class="spec-label">INTERFACE:</span>
+                    <span class="spec-value">8-bit inspired terminal aesthetic</span>
+                </li>
+                <li>
+                    <span class="spec-label">DEPLOYMENT:</span>
+                    <span class="spec-value">Cloud-native, serverless architecture</span>
+                </li>
+                <li>
+                    <span class="spec-label">SECURITY:</span>
+                    <span class="spec-value">End-to-end encrypted API communication</span>
+                </li>
+            </ul>
+        </section>
+
+        <section class="code-section">
+            <h2>&gt; HOW IT WORKS</h2>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-title">system_flow.txt</span>
+                    <span class="code-lang">Architecture</span>
+                </div>
+                <div class="code-content">
+                    <pre><span class="keyword">┌─────────────────────────────────────────────────────────┐</span>
+<span class="keyword">│</span>  <span class="function">USER</span> mentions @askclawde on X with a query      <span class="keyword">│</span>
+<span class="keyword">└─────────────────────┬───────────────────────────────────┘</span>
+                      <span class="keyword">│</span>
+                      <span class="keyword">▼</span>
+<span class="keyword">┌─────────────────────────────────────────────────────────┐</span>
+<span class="keyword">│</span>  <span class="function">X WEBHOOK</span> captures mention event                  <span class="keyword">│</span>
+<span class="keyword">└─────────────────────┬───────────────────────────────────┘</span>
+                      <span class="keyword">│</span>
+                      <span class="keyword">▼</span>
+<span class="keyword">┌─────────────────────────────────────────────────────────┐</span>
+<span class="keyword">│</span>  <span class="function">CLAWDE BOT</span> extracts query from tweet text        <span class="keyword">│</span>
+<span class="keyword">└─────────────────────┬───────────────────────────────────┘</span>
+                      <span class="keyword">│</span>
+                      <span class="keyword">▼</span>
+<span class="keyword">┌─────────────────────────────────────────────────────────┐</span>
+<span class="keyword">│</span>  <span class="function">ANTHROPIC API</span> processes via Claude Sonnet 4      <span class="keyword">│</span>
+<span class="keyword">└─────────────────────┬───────────────────────────────────┘</span>
+                      <span class="keyword">│</span>
+                      <span class="keyword">▼</span>
+<span class="keyword">┌─────────────────────────────────────────────────────────┐</span>
+<span class="keyword">│</span>  <span class="function">RESPONSE</span> formatted for X character limits       <span class="keyword">│</span>
+<span class="keyword">└─────────────────────┬───────────────────────────────────┘</span>
+                      <span class="keyword">│</span>
+                      <span class="keyword">▼</span>
+<span class="keyword">┌─────────────────────────────────────────────────────────┐</span>
+<span class="keyword">│</span>  <span class="function">CLAWDE</span> replies to user on X with AI response    <span class="keyword">│</span>
+<span class="keyword">└─────────────────────────────────────────────────────────┘</span></pre>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>&gt; CLAWDE © 2026 // POWERED BY CLAUDE API</p>
+            <p>Built with Anthropic's Claude Sonnet 4 // @askclawde</p>
+            <p style="margin-top: 1rem; font-size: 0.8rem;">Terminal interface • Real-time AI • 8-bit aesthetics</p>
+        </footer>
+    </div>
+</body>
+</html>
